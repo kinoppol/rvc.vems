@@ -1,0 +1,15 @@
+# Credentials
+config.php
+
+# One-time setup script (delete after use)
+setup.php
+
+# Uploaded files
+uploads/*
+!uploads/.gitkeep
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

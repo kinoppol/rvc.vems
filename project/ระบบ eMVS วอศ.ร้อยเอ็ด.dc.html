@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Sarabun', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,.2); border-radius: 3px; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+    .nav-item:hover { background: rgba(255,255,255,.08) !important; }
+    .evms-btn { transition: filter .15s, transform .1s; cursor: pointer; }
+    .evms-btn:hover { filter: brightness(1.08); }
+    .evms-btn:active { transform: scale(.97); }
+  </style>
+</helmet>
+
+<div style="display:flex; height:100vh; overflow:hidden; background:{{ bg }}; font-family:'Sarabun',sans-serif; animation:fadeIn .2s ease;">
+  <div style="width:248px; flex-shrink:0; display:flex; flex-direction:column; background:{{ sidebarBg }}; border-right:1px solid {{ sidebarBorder }}; overflow:hidden;">
+    {{ sidebar }}
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0;">
+    <div style="height:58px; flex-shrink:0; display:flex; align-items:center; padding:0 22px; background:{{ headerBg }}; border-bottom:1px solid {{ headerBorder }};">
+      {{ header }}
+    </div>
+    <div style="flex:1; overflow-y:auto; overflow-x:hidden;">
+      {{ content }}
+    </div>
+  </div>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    {{ toastEl }}
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = {
+    themeMode: 'system',
+    page: 'dashboard', round: 1, year: '2569',
+    formItem: null, g2filter: 'all', toast: null, formData: {}, statusOv: {},
+  };
+
+  componentDidMount() {
+    try {
+      const m = localStorage.getItem('evms_theme');
+      if (m) this.setState({ themeMode: m });
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.forceUpdate());
+      }
+    } catch(e) {}
+  }
+
+  isDark() {
+    const { themeMode } = this.state;
+    if (themeMode === 'dark') return true;
+    if (themeMode === 'light') return false;
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch(e) { return false; }
+  }
+
+  go = (p) => this.setState({ page: p, formItem: null });
+  setRound = (r) => this.setState({ round: r });
+  openForm = (item) => this.setState({ page: 'form', formItem: item });
+  setTheme = (mode) => {
+    this.setState({ themeMode: mode });
+    try { localStorage.setItem('evms_theme', mode); } catch(e) {}
+  };
+  showToast = (msg, type = 'ok') => {
+    this.setState({ toast: { msg, type } });
+    setTimeout(() => this.setState({ toast: null }), 3200);
+  };
+  getStatus = (item, round) => this.state.statusOv[`${item.id}_r${round}`] ?? item[`r${round}`];
+  saveForm = (item) => {
+    const { round } = this.state;
+    const k = `${item.id}_r${round}`;
+    const dest = item.id.startsWith('g2') ? 'group2' : 'group1';
+    this.setState(s => ({ statusOv: { ...s.statusOv, [k]: 'done' }, page: dest, formItem: null }));
+    this.showToast(`บันทึกข้อมูล "${item.title}" รอบ ${round} เรียบร้อยแล้ว`);
+  };
+
+  G1 = [
+    { id:'g1-01', no:'1.1', title:'ข้อมูลจำนวนผู้เรียนแรกเข้า', sub:'ปีการศึกษา 2567–2568', assignee:'นางสาวมณี จันทร์ดี', dept:'งานทะเบียน', r1:'done', r2:'pending' },
+    { id:'g1-02', no:'1.2', title:'ข้อมูลผู้สำเร็จการศึกษา', sub:'ปีการศึกษา 2567', assignee:'นายสมชาย บุญมี', dept:'งานทะเบียน', r1:'done', r2:'done' },
+    { id:'g1-03', no:'1.3', title:'สาขาวิชาที่มีผู้สนใจมากที่สุด', sub:'ปีการศึกษา 2568', assignee:'นางสาวอรทัย ศรีดี', dept:'งานแนะแนว', r1:'done', r2:'pending' },
+    { id:'g1-04', no:'1.4', title:'ข้อมูลการประกันคุณภาพการศึกษา', sub:'ผลการประเมิน สมศ.', assignee:'นางวิไล พรหมดี', dept:'งานประกันคุณภาพ', r1:'pending', r2:'none' },
+    { id:'g1-05', no:'1.5', title:'ผลการทดสอบทางการศึกษา V-net', sub:'ปีการศึกษา 2567', assignee:'นายประเสริฐ มีสุข', dept:'งานวัดผล', r1:'done', r2:'pending' },
+    { id:'g1-06', no:'1.6', title:'การสร้างโอกาสทางการศึกษา', sub:'รูปแบบการจัดการเรียนการสอน', assignee:'นางสาวสุภา แสนดี', dept:'ฝ่ายวิชาการ', r1:'pending', r2:'none' },
+    { id:'g1-07', no:'1.7', title:'สภาพแวดล้อมภายนอกสถานศึกษา', sub:'ปัจจัยเสี่ยงในรัศมี 600 ม.', assignee:'นายสมศักดิ์ ใจดี', dept:'งานปกครอง', r1:'overdue', r2:'none' },
+    { id:'g1-08', no:'1.8', title:'แบบอย่างที่ดี / นวัตกรรม', sub:'Best Practice & Innovation', assignee:'นางรุ่งทิพย์ โสภา', dept:'ฝ่ายวิชาการ', r1:'done', r2:'done' },
+    { id:'g1-09', no:'1.9', title:'สิ่งที่ต้องการพัฒนาเร่งด่วน', sub:'ระยะเร่งด่วน ทุกด้าน', assignee:'—', dept:'—', r1:'none', r2:'none' },
+  ];
+  G2 = [
+    { id:'g2-01', no:'ป.1', title:'โครงการพัฒนาชายแดนใต้', sub:'โครงการเชิงนโยบายเฉพาะพื้นที่', type:'project', assignee:'นายวิชัย ดีมาก', dept:'ฝ่ายแผนงาน', r1:'done', r2:'pending' },
+    { id:'g2-02', no:'ป.2', title:'แผนการศึกษาแห่งชาติ 2560–2579', sub:'เป้าหมายและตัวชี้วัด 5 ด้าน', type:'target', assignee:'นางสาวพรทิพย์ งามดี', dept:'ฝ่ายแผนงาน', r1:'done', r2:'done' },
+    { id:'g2-03', no:'ป.3', title:'โครงการทวิภาคีคุณภาพสูง', sub:'โครงการเชิงนโยบาย', type:'project', assignee:'นายสมบัติ รักดี', dept:'งานทวิภาคี', r1:'pending', r2:'none' },
+    { id:'g2-04', no:'ป.4', title:'เป้าหมายการให้บริการหน่วยงาน', sub:'ผลสัมฤทธิ์การใช้จ่ายงบประมาณ', type:'target', assignee:'นางประภา สุขใส', dept:'ฝ่ายแผนงาน', r1:'done', r2:'pending' },
+    { id:'g2-05', no:'ป.5', title:'ศูนย์ Fix it – จิตอาสา', sub:'ภารกิจเฉพาะ', type:'project', assignee:'นายอนุชา ทำดี', dept:'งานกิจกรรม', r1:'overdue', r2:'none' },
+    { id:'g2-06', no:'ป.6', title:'โครงการยานยนต์ไฟฟ้า EV', sub:'โครงการเชิงนโยบาย', type:'project', assignee:'นายธีรวัฒน์ ช่างกล', dept:'แผนกช่างยนต์', r1:'done', r2:'pending' },
+    { id:'g2-07', no:'ป.7', title:'ศูนย์บ่มเพาะวิชาชีพ CVM', sub:'โครงการเชิงนโยบาย', type:'project', assignee:'—', dept:'—', r1:'none', r2:'none' },
+  ];
+  USERS = [
+    { name:'นางสาวมณี จันทร์ดี', role:'หัวหน้างาน', dept:'งานทะเบียน', email:'mani@roiet.ac.th', items:2, done:2 },
+    { name:'นายสมชาย บุญมี', role:'เจ้าหน้าที่', dept:'งานทะเบียน', email:'somchai@roiet.ac.th', items:1, done:1 },
+    { name:'นางสาวอรทัย ศรีดี', role:'เจ้าหน้าที่', dept:'งานแนะแนว', email:'arathai@roiet.ac.th', items:1, done:1 },
+    { name:'นางวิไล พรหมดี', role:'หัวหน้างาน', dept:'งานประกันคุณภาพ', email:'wilai@roiet.ac.th', items:1, done:0 },
+    { name:'นายประเสริฐ มีสุข', role:'เจ้าหน้าที่', dept:'งานวัดผล', email:'prasert@roiet.ac.th', items:1, done:1 },
+    { name:'นางสาวสุภา แสนดี', role:'หัวหน้างาน', dept:'ฝ่ายวิชาการ', email:'supa@roiet.ac.th', items:2, done:1 },
+    { name:'นายสมศักดิ์ ใจดี', role:'หัวหน้างาน', dept:'งานปกครอง', email:'somsak@roiet.ac.th', items:1, done:0 },
+    { name:'นางรุ่งทิพย์ โสภา', role:'ครูผู้สอน', dept:'ฝ่ายวิชาการ', email:'rungtip@roiet.ac.th', items:1, done:1 },
+    { name:'นายวิชัย ดีมาก', role:'หัวหน้าฝ่าย', dept:'ฝ่ายแผนงาน', email:'wichai@roiet.ac.th', items:3, done:2 },
+    { name:'นางสาวพรทิพย์ งามดี', role:'เจ้าหน้าที่', dept:'ฝ่ายแผนงาน', email:'pontip@roiet.ac.th', items:1, done:1 },
+  ];
+  ACTIVITY = [
+    { ts:'09:32', date:'26 มิ.ย. 2569', user:'นายสมชาย บุญมี', action:'บันทึกข้อมูล', item:'1.2 ผู้สำเร็จการศึกษา', round:'รอบ 2', type:'save' },
+    { ts:'08:15', date:'26 มิ.ย. 2569', user:'นางสาวมณี จันทร์ดี', action:'แก้ไขข้อมูล', item:'1.1 ผู้เรียนแรกเข้า', round:'รอบ 1', type:'edit' },
+    { ts:'16:45', date:'25 มิ.ย. 2569', user:'นางรุ่งทิพย์ โสภา', action:'บันทึกข้อมูล', item:'1.8 แบบอย่างที่ดี', round:'รอบ 2', type:'save' },
+    { ts:'14:20', date:'24 มิ.ย. 2569', user:'นายประเสริฐ มีสุข', action:'บันทึกข้อมูล', item:'1.5 ผล V-net', round:'รอบ 1', type:'save' },
+    { ts:'10:05', date:'23 มิ.ย. 2569', user:'ผู้ดูแลระบบ', action:'มอบหมายงาน', item:'ป.4 เป้าหมายหน่วยงาน', round:'—', type:'assign' },
+    { ts:'09:30', date:'22 มิ.ย. 2569', user:'นายวิชัย ดีมาก', action:'บันทึกข้อมูล', item:'ป.1 โครงการชายแดนใต้', round:'รอบ 1', type:'save' },
+    { ts:'15:50', date:'20 มิ.ย. 2569', user:'นางสาวอรทัย ศรีดี', action:'บันทึกข้อมูล', item:'1.3 สาขาวิชา', round:'รอบ 1', type:'save' },
+    { ts:'11:20', date:'18 มิ.ย. 2569', user:'ผู้ดูแลระบบ', action:'เพิ่มผู้ใช้งาน', item:'นายอนุชา ทำดี', round:'—', type:'user' },
+  ];
+
+  /* ── THEME (แดงเลือดหมู) ─────────────────────────────────────────────────── */
+  T(dark) {
+    return dark ? {
+      bg:'#120808', sidebarBg:'#0f0404', sidebarBorder:'#2d0808',
+      sidebarText:'#fca5a5', sidebarMuted:'#6b3535', sidebarActive:'#fca5a5', sidebarActiveBg:'rgba(252,165,165,.12)',
+      card:'#1e0a0a', cardBorder:'#3d1515', headerBg:'#1e0a0a', headerBorder:'#3d1515',
+      text:'#f1f5f9', textSub:'#fecaca', textMuted:'#94a3b8', divider:'#2d0e0e',
+      input:'#120808', inputBorder:'#3d1515', tableTh:'#0d0404',
+      tableEven:'#1e0a0a', tableOdd:'#180808', tableHover:'#2d1010',
+      btnP:'#dc2626', btnPT:'#fff', btnS:'#3d1515', btnST:'#94a3b8',
+      accent:'#f87171', accentBg:'rgba(248,113,113,.08)',
+    } : {
+      bg:'#fff5f5', sidebarBg:'#5a1212', sidebarBorder:'#7b1d1d',
+      sidebarText:'#fca5a5', sidebarMuted:'#a86060', sidebarActive:'#ffffff', sidebarActiveBg:'rgba(255,255,255,.13)',
+      card:'#ffffff', cardBorder:'#fecaca', headerBg:'#ffffff', headerBorder:'#fee2e2',
+      text:'#5a1212', textSub:'#7b1d1d', textMuted:'#6b7280', divider:'#fee2e2',
+      input:'#ffffff', inputBorder:'#fca5a5', tableTh:'#fff5f5',
+      tableEven:'#ffffff', tableOdd:'#fff8f8', tableHover:'#fee2e2',
+      btnP:'#991b1b', btnPT:'#fff', btnS:'#e2e8f0', btnST:'#4b5563',
+      accent:'#991b1b', accentBg:'#fee2e2',
+    };
+  }
+
+  SB(status) {
+    const d = this.isDark();
+    const m = {
+      done:    d?{bg:'#052e16',c:'#4ade80',b:'#166534',l:'✓ กรอกแล้ว'}:{bg:'#f0fdf4',c:'#15803d',b:'#86efac',l:'✓ กรอกแล้ว'},
+      pending: d?{bg:'#1c1917',c:'#fbbf24',b:'#78350f',l:'⏳ รอดำเนินการ'}:{bg:'#fffbeb',c:'#b45309',b:'#fde68a',l:'⏳ รอดำเนินการ'},
+      overdue: d?{bg:'#1c0a0a',c:'#f87171',b:'#7f1d1d',l:'⚠ เกินกำหนด'}:{bg:'#fef2f2',c:'#b91c1c',b:'#fca5a5',l:'⚠ เกินกำหนด'},
+      none:    d?{bg:'#1e293b',c:'#64748b',b:'#334155',l:'— ยังไม่ดำเนินการ'}:{bg:'#f8fafc',c:'#94a3b8',b:'#e2e8f0',l:'— ยังไม่ดำเนินการ'},
+    };
+    const s = m[status]||m.none;
+    return { s:{background:s.bg,color:s.c,border:`1px solid ${s.b}`,borderRadius:20,padding:'3px 10px',fontSize:12,fontWeight:500,display:'inline-block',whiteSpace:'nowrap'}, l:s.l };
+  }
+
+  AB(type) {
+    const m = {
+      save:{background:'#dcfce7',color:'#15803d',borderRadius:4,padding:'2px 8px',fontSize:12},
+      edit:{background:'#dbeafe',color:'#1d4ed8',borderRadius:4,padding:'2px 8px',fontSize:12},
+      assign:{background:'#fef3c7',color:'#92400e',borderRadius:4,padding:'2px 8px',fontSize:12},
+      user:{background:'#fae8ff',color:'#7e22ce',borderRadius:4,padding:'2px 8px',fontSize:12},
+    };
+    return m[type]||m.save;
+  }
+
+  /* ── SIDEBAR ─────────────────────────────────────────────────────────────── */
+  rSidebar(h, t) {
+    const { page, themeMode } = this.state;
+    const nav = [
+      {id:'dashboard',ico:'⊞',lbl:'หน้าหลัก'},
+      {id:'group1',ico:'📋',lbl:'ข้อมูลทั่วไป (กลุ่ม 1)'},
+      {id:'group2',ico:'📌',lbl:'ประเด็นติดตาม (กลุ่ม 2)'},
+      {id:'assignments',ico:'👥',lbl:'มอบหมายผู้รับผิดชอบ'},
+      {id:'report',ico:'📄',lbl:'สร้างรายงาน'},
+      {id:'users',ico:'🔧',lbl:'จัดการผู้ใช้งาน'},
+      {id:'audit',ico:'📜',lbl:'ประวัติการแก้ไข'},
+    ];
+    return h('div',{style:{display:'flex',flexDirection:'column',height:'100%'}},
+      h('div',{style:{padding:'16px 14px',borderBottom:`1px solid ${t.sidebarBorder}`}},
+        h('div',{style:{display:'flex',alignItems:'center',gap:10,marginBottom:10}},
+          h('div',{style:{width:36,height:36,background:'rgba(255,255,255,.12)',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,flexShrink:0}},'🎓'),
+          h('div',{},
+            h('div',{style:{color:t.sidebarActive,fontWeight:700,fontSize:15,lineHeight:'1.2'}},'VEMS'),
+            h('div',{style:{color:t.sidebarText,fontSize:11,marginTop:1}},'ระบบติดตามอาชีวศึกษา')
+          )
+        ),
+        h('div',{style:{background:'rgba(255,255,255,.06)',borderRadius:7,padding:'7px 10px'}},
+          h('div',{style:{color:t.sidebarMuted,fontSize:10,marginBottom:2}},'สถานศึกษา'),
+          h('div',{style:{color:t.sidebarActive,fontSize:12,fontWeight:700,lineHeight:'1.35'}},'วิทยาลัยอาชีวศึกษาร้อยเอ็ด')
+        )
+      ),
+      h('div',{style:{flex:1,overflowY:'auto',padding:'6px 8px'}},
+        h('div',{style:{color:t.sidebarMuted,fontSize:10,fontWeight:700,letterSpacing:1,padding:'8px 8px 4px',textTransform:'uppercase'}},'เมนูหลัก'),
+        ...nav.map(n=>h('div',{key:n.id,className:'nav-item',onClick:()=>this.go(n.id),style:{
+          display:'flex',alignItems:'center',gap:10,padding:'8px 10px',borderRadius:7,marginBottom:2,
+          background:page===n.id?t.sidebarActiveBg:'transparent',cursor:'pointer'
+        }},
+          h('span',{style:{fontSize:15,width:22,textAlign:'center',flexShrink:0}},n.ico),
+          h('span',{style:{color:page===n.id?t.sidebarActive:t.sidebarText,fontSize:13,fontWeight:page===n.id?600:400}},n.lbl)
+        ))
+      ),
+      h('div',{style:{padding:'10px 12px',borderTop:`1px solid ${t.sidebarBorder}`}},
+        h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:10}},
+          h('div',{style:{width:30,height:30,borderRadius:'50%',background:'rgba(255,255,255,.1)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,flexShrink:0}},'👤'),
+          h('div',{},
+            h('div',{style:{color:t.sidebarActive,fontSize:12,fontWeight:700}},'ผู้ดูแลระบบ'),
+            h('div',{style:{color:t.sidebarMuted,fontSize:10}},'admin@roiet.ac.th')
+          )
+        ),
+        h('div',{style:{marginBottom:2}},
+          h('div',{style:{color:t.sidebarMuted,fontSize:9,fontWeight:700,letterSpacing:.5,textTransform:'uppercase',marginBottom:5}},'โหมดการแสดงผล'),
+          h('div',{style:{display:'flex',gap:3}},
+            ...(['light','dark','system']).map(mode=>{
+              const icons={light:'☀️',dark:'🌙',system:'🖥️'};
+              const labels={light:'สว่าง',dark:'มืด',system:'ระบบ'};
+              const active = themeMode === mode;
+              return h('button',{key:mode,onClick:()=>this.setTheme(mode),style:{
+                flex:1,background:active?'rgba(255,255,255,.15)':'rgba(255,255,255,.03)',
+                border:`1px solid ${active?'rgba(255,255,255,.3)':'transparent'}`,
+                borderRadius:6,padding:'5px 2px',cursor:'pointer',
+                display:'flex',flexDirection:'column',alignItems:'center',gap:1,transition:'all .15s'
+              }},
+                h('span',{style:{fontSize:13}},icons[mode]),
+                h('span',{style:{color:active?t.sidebarActive:t.sidebarMuted,fontSize:9,lineHeight:'1.3'}},labels[mode])
+              );
+            })
+          )
+        )
+      )
+    );
+  }
+
+  /* ── HEADER ──────────────────────────────────────────────────────────────── */
+  rHeader(h, t) {
+    const { page, round, year } = this.state;
+    const dark = this.isDark();
+    const titles = {
+      dashboard:'หน้าหลัก — ภาพรวมระบบ',group1:'กลุ่มที่ 1 — ข้อมูลทั่วไปของสถานศึกษา',
+      group2:'กลุ่มที่ 2 — กรอบประเด็นการติดตาม',form:'กรอกข้อมูล',
+      assignments:'มอบหมายผู้รับผิดชอบข้อมูล',report:'สร้างรายงานสรุป',
+      users:'จัดการผู้ใช้งาน',audit:'ประวัติการแก้ไข (Audit Log)',
+    };
+    return h('div',{style:{display:'flex',alignItems:'center',flex:1,gap:10}},
+      h('h1',{style:{margin:0,fontSize:15,fontWeight:700,color:t.text,flex:1}},titles[page]||'VEMS'),
+      h('div',{style:{display:'flex',background:t.tableTh,borderRadius:8,padding:3,gap:2,border:`1px solid ${t.cardBorder}`}},
+        ...[1,2].map(r=>h('button',{key:r,className:'evms-btn',onClick:()=>this.setRound(r),style:{
+          background:round===r?(dark?'#dc2626':'#991b1b'):'transparent',
+          color:round===r?'#fff':t.textMuted,border:'none',borderRadius:6,
+          padding:'4px 14px',fontSize:12,fontWeight:600,cursor:'pointer'
+        }},`รอบ ${r}`))
+      ),
+      h('div',{style:{background:t.tableTh,border:`1px solid ${t.cardBorder}`,borderRadius:6,padding:'4px 12px',fontSize:12,color:t.text,fontWeight:600}},`ปีงบ ${year}`),
+      round===1
+        ?h('div',{style:{display:'flex',alignItems:'center',gap:5,background:'#fffbeb',border:'1px solid #fde68a',borderRadius:6,padding:'4px 10px'}},
+            h('span',{style:{fontSize:12,color:'#92400e'}},'⏰'),
+            h('span',{style:{fontSize:12,color:'#92400e',fontWeight:600}},'ครบกำหนด 30 มิ.ย. 2569'))
+        :h('div',{style:{display:'flex',alignItems:'center',gap:5,background:'#eff6ff',border:'1px solid #bfdbfe',borderRadius:6,padding:'4px 10px'}},
+            h('span',{style:{fontSize:12,color:'#1d4ed8'}},'📅'),
+            h('span',{style:{fontSize:12,color:'#1d4ed8',fontWeight:600}},'ครบกำหนด 30 ก.ย. 2569'))
+    );
+  }
+
+  /* ── DASHBOARD ───────────────────────────────────────────────────────────── */
+  rDashboard(h, t) {
+    const { round } = this.state;
+    const dark = this.isDark();
+    const all = [...this.G1,...this.G2];
+    const cnt = s => all.filter(i=>this.getStatus(i,round)===s).length;
+    const done=cnt('done'),pending=cnt('pending'),overdue=cnt('overdue'),none=cnt('none');
+    const pct = Math.round(done/all.length*100);
+    const g1d=this.G1.filter(i=>this.getStatus(i,round)==='done').length;
+    const g2d=this.G2.filter(i=>this.getStatus(i,round)==='done').length;
+    const KPI=[
+      {lbl:'ทั้งหมด',val:all.length,sub:'ประเด็น',ico:'📊',bg:'#eff6ff',c:'#2563eb'},
+      {lbl:'กรอกแล้ว',val:done,sub:`${pct}%`,ico:'✅',bg:dark?'#052e16':'#f0fdf4',c:dark?'#4ade80':'#15803d'},
+      {lbl:'รอดำเนินการ',val:pending,sub:'ต้องดำเนินการ',ico:'⏳',bg:'#fffbeb',c:'#d97706'},
+      {lbl:'เกินกำหนด',val:overdue,sub:'ต้องแก้ไขด่วน',ico:'⚠️',bg:'#fef2f2',c:'#dc2626'},
+    ];
+    return h('div',{style:{padding:22,animation:'fadeUp .3s ease'}},
+      h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:14,marginBottom:18}},
+        ...KPI.map((k,i)=>h('div',{key:i,style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:'16px 18px',position:'relative',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,.04)'}},
+          h('div',{style:{position:'absolute',top:0,left:0,right:0,height:3,background:k.c}}),
+          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginTop:4}},
+            h('div',{},
+              h('div',{style:{fontSize:12,color:t.textMuted,marginBottom:5}},k.lbl),
+              h('div',{style:{fontSize:32,fontWeight:800,color:k.c,lineHeight:'1'}},k.val),
+              h('div',{style:{fontSize:11,color:t.textMuted,marginTop:3}},k.sub)
+            ),
+            h('div',{style:{width:40,height:40,background:k.bg,borderRadius:9,display:'flex',alignItems:'center',justifyContent:'center',fontSize:18}},k.ico)
+          )
+        ))
+      ),
+      h('div',{style:{display:'grid',gridTemplateColumns:'1fr 300px',gap:14,marginBottom:18}},
+        h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:18}},
+          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}},
+            h('h3',{style:{margin:0,fontSize:14,fontWeight:700,color:t.text}},`ความก้าวหน้า รอบที่ ${round}`),
+            h('span',{style:{fontSize:12,color:t.textMuted}},round===1?'ครบกำหนด 30 มิ.ย. 2569':'ครบกำหนด 30 ก.ย. 2569')
+          ),
+          h('div',{style:{marginBottom:14}},
+            h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:5}},
+              h('span',{style:{fontSize:13,color:t.text}},'ภาพรวมการกรอกข้อมูล'),
+              h('span',{style:{fontSize:13,fontWeight:700,color:t.accent}},`${pct}%`)
+            ),
+            h('div',{style:{background:t.tableTh,borderRadius:99,height:10,overflow:'hidden'}},
+              h('div',{style:{height:'100%',width:`${pct}%`,background:`linear-gradient(90deg,#991b1b,#f87171)`,borderRadius:99,transition:'width .5s'}})
+            ),
+            h('div',{style:{display:'flex',flexWrap:'wrap',gap:12,marginTop:8}},
+              ...['กรอกแล้ว','รอดำเนินการ','เกินกำหนด','ยังไม่ดำเนินการ'].map((l,i)=>{
+                const cs=['#16a34a','#d97706','#dc2626','#94a3b8'],vs=[done,pending,overdue,none];
+                return h('div',{key:i,style:{display:'flex',alignItems:'center',gap:5}},
+                  h('span',{style:{width:8,height:8,borderRadius:'50%',background:cs[i],display:'inline-block',flexShrink:0}}),
+                  h('span',{style:{fontSize:11,color:t.textMuted}},`${l} (${vs[i]})`)
+                );
+              })
+            )
+          ),
+          h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}},
+            ...[
+              {lbl:'กลุ่มที่ 1: ข้อมูลทั่วไป',done:g1d,total:this.G1.length,page:'group1'},
+              {lbl:'กลุ่มที่ 2: ประเด็นติดตาม',done:g2d,total:this.G2.length,page:'group2'},
+            ].map((g,i)=>h('div',{key:i,onClick:()=>this.go(g.page),style:{background:t.tableTh,borderRadius:8,padding:'12px 14px',cursor:'pointer'}},
+              h('div',{style:{fontSize:12,fontWeight:600,color:t.text,marginBottom:7}},g.lbl),
+              h('div',{style:{display:'flex',alignItems:'center',gap:8}},
+                h('div',{style:{flex:1,background:t.divider,borderRadius:99,height:6,overflow:'hidden'}},
+                  h('div',{style:{height:'100%',width:`${g.total>0?Math.round(g.done/g.total*100):0}%`,background:t.accent,borderRadius:99}})
+                ),
+                h('span',{style:{fontSize:12,fontWeight:700,color:t.text,flexShrink:0}},`${g.done}/${g.total}`)
+              )
+            ))
+          )
+        ),
+        h('div',{style:{display:'flex',flexDirection:'column',gap:12}},
+          h('div',{style:{background:round===1?'#fffbeb':'#eff6ff',border:`1px solid ${round===1?'#fde68a':'#bfdbfe'}`,borderRadius:12,padding:16}},
+            h('div',{style:{fontSize:10,fontWeight:700,color:round===1?'#92400e':'#1d4ed8',marginBottom:3,textTransform:'uppercase',letterSpacing:.5}},`รอบที่ ${round} — กำหนดส่ง`),
+            h('div',{style:{fontSize:24,fontWeight:800,color:round===1?'#b45309':'#1d4ed8'}},round===1?'30 มิ.ย. 2569':'30 ก.ย. 2569'),
+            h('div',{style:{fontSize:12,color:round===1?'#92400e':'#3b82f6',marginTop:3}},round===1?'⏰ เหลือ 4 วัน':'📅 เหลือ 96 วัน')
+          ),
+          h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:16,flex:1}},
+            h('div',{style:{fontSize:13,fontWeight:700,color:t.text,marginBottom:10}},'สถิติรอบนี้'),
+            ...[{l:'กรอกครบ',n:done,c:'#16a34a'},{l:'รอดำเนินการ',n:pending,c:'#d97706'},{l:'เกินกำหนด',n:overdue,c:'#dc2626'},{l:'ยังไม่มอบหมาย',n:none,c:'#94a3b8'}].map((s,i)=>
+              h('div',{key:i,style:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'5px 0',borderBottom:i<3?`1px solid ${t.divider}`:'none'}},
+                h('div',{style:{display:'flex',alignItems:'center',gap:7}},
+                  h('span',{style:{width:9,height:9,borderRadius:'50%',background:s.c,display:'inline-block'}}),
+                  h('span',{style:{fontSize:12,color:t.text}},s.l)
+                ),
+                h('span',{style:{fontSize:15,fontWeight:700,color:s.c}},s.n)
+              )
+            )
+          )
+        )
+      ),
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:18}},
+        h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}},
+          h('h3',{style:{margin:0,fontSize:14,fontWeight:700,color:t.text}},'กิจกรรมล่าสุด'),
+          h('button',{onClick:()=>this.go('audit'),className:'evms-btn',style:{background:'transparent',border:`1px solid ${t.cardBorder}`,borderRadius:6,padding:'4px 12px',fontSize:11,color:t.textMuted,cursor:'pointer'}},'ดูทั้งหมด →')
+        ),
+        h('table',{style:{width:'100%',borderCollapse:'collapse'}},
+          h('thead',{},h('tr',{},
+            ...['เวลา/วันที่','ผู้ดำเนินการ','การกระทำ','รายการ','รอบ'].map((c,i)=>h('th',{key:i,style:{padding:'7px 12px',textAlign:'left',fontSize:11,fontWeight:600,color:t.textMuted,background:t.tableTh,borderBottom:`1px solid ${t.divider}`}},c))
+          )),
+          h('tbody',{},
+            ...this.ACTIVITY.slice(0,5).map((row,i)=>h('tr',{key:i,
+              onMouseEnter:e=>e.currentTarget.style.background=t.tableHover,
+              onMouseLeave:e=>e.currentTarget.style.background=i%2===0?t.tableEven:t.tableOdd,
+              style:{background:i%2===0?t.tableEven:t.tableOdd}},
+              h('td',{style:{padding:'8px 12px',fontSize:11,color:t.textMuted,borderBottom:`1px solid ${t.divider}`,lineHeight:'1.4'}},h('div',{},row.ts+' น.'),h('div',{},row.date)),
+              h('td',{style:{padding:'8px 12px',fontSize:12,fontWeight:500,color:t.text,borderBottom:`1px solid ${t.divider}`}},row.user),
+              h('td',{style:{padding:'8px 12px',borderBottom:`1px solid ${t.divider}`}},h('span',{style:this.AB(row.type)},row.action)),
+              h('td',{style:{padding:'8px 12px',fontSize:12,color:t.text,borderBottom:`1px solid ${t.divider}`}},row.item),
+              h('td',{style:{padding:'8px 12px',fontSize:11,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},row.round)
+            ))
+          )
+        )
+      )
+    );
+  }
+
+  /* ── GROUP 1 ─────────────────────────────────────────────────────────────── */
+  rGroup1(h, t) {
+    const { round } = this.state;
+    const dark = this.isDark();
+    const done = this.G1.filter(i=>this.getStatus(i,round)==='done').length;
+    return h('div',{style:{padding:22,animation:'fadeUp .3s ease'}},
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:'13px 18px',marginBottom:14,display:'flex',alignItems:'center',justifyContent:'space-between'}},
+        h('div',{},
+          h('h2',{style:{margin:0,fontSize:15,fontWeight:700,color:t.text}},'กลุ่มที่ 1 — ข้อมูลทั่วไปของสถานศึกษา'),
+          h('p',{style:{margin:'3px 0 0',fontSize:12,color:t.textMuted}},'ข้อมูลพื้นฐาน สถิติตัวเลข ผลการประเมิน และบริบทโดยรอบ ปีงบประมาณ 2569')
+        ),
+        h('div',{style:{textAlign:'right'}},
+          h('div',{style:{fontSize:28,fontWeight:800,color:t.accent}},`${done}/${this.G1.length}`),
+          h('div',{style:{fontSize:11,color:t.textMuted}},`รอบที่ ${round} — กรอกแล้ว`)
+        )
+      ),
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,overflow:'hidden'}},
+        h('table',{style:{width:'100%',borderCollapse:'collapse'}},
+          h('thead',{},h('tr',{},
+            ...['ที่','หัวข้อ / รายละเอียด','ผู้รับผิดชอบ','แผนก/งาน','สถานะ รอบ 1','สถานะ รอบ 2','จัดการ'].map((c,i)=>
+              h('th',{key:i,style:{padding:'10px 14px',textAlign:'left',fontSize:11,fontWeight:700,color:t.textMuted,background:t.tableTh,borderBottom:`2px solid ${t.divider}`,whiteSpace:'nowrap'}},c)
+            )
+          )),
+          h('tbody',{},
+            ...this.G1.map((row,i)=>{
+              const s1=this.SB(this.getStatus(row,1)),s2=this.SB(this.getStatus(row,2));
+              return h('tr',{key:row.id,
+                onMouseEnter:e=>e.currentTarget.style.background=t.tableHover,
+                onMouseLeave:e=>e.currentTarget.style.background=i%2===0?t.tableEven:t.tableOdd,
+                style:{background:i%2===0?t.tableEven:t.tableOdd,cursor:'pointer'}},
+                h('td',{style:{padding:'9px 14px',fontSize:12,fontWeight:700,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},row.no),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`,minWidth:190}},
+                  h('div',{style:{fontSize:13,fontWeight:600,color:t.text}},row.title),
+                  h('div',{style:{fontSize:11,color:t.textMuted,marginTop:2}},row.sub)
+                ),
+                h('td',{style:{padding:'9px 14px',fontSize:12,color:row.assignee==='—'?t.textMuted:t.text,borderBottom:`1px solid ${t.divider}`,whiteSpace:'nowrap'}},row.assignee),
+                h('td',{style:{padding:'9px 14px',fontSize:11,color:t.textMuted,borderBottom:`1px solid ${t.divider}`,whiteSpace:'nowrap'}},row.dept),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`}},h('span',{style:s1.s},s1.l)),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`}},h('span',{style:s2.s},s2.l)),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`}},
+                  h('button',{className:'evms-btn',onClick:()=>this.openForm(row),style:{background:t.accentBg,color:t.accent,border:`1px solid ${dark?'#3d1515':'#fca5a5'}`,borderRadius:6,padding:'5px 12px',fontSize:12,fontWeight:600,cursor:'pointer'}},'กรอกข้อมูล')
+                )
+              );
+            })
+          )
+        )
+      )
+    );
+  }
+
+  /* ── FORM ────────────────────────────────────────────────────────────────── */
+  rForm(h, t, item) {
+    if (!item) return this.rGroup1(h, t);
+    const { round, formData } = this.state;
+    const dark = this.isDark();
+    const fk = id=>`${item.id}_r${round}_${id}`;
+    const val = id=>formData[fk(id)]||'';
+    const set = (id,v)=>this.setState(s=>({formData:{...s.formData,[fk(id)]:v}}));
+    const isG2 = item.id.startsWith('g2');
+    const sb = this.SB(this.getStatus(item,round));
+    const inp = {background:t.input,border:`1px solid ${t.inputBorder}`,borderRadius:7,padding:'8px 12px',fontSize:13,color:t.text,width:'100%',fontFamily:"'Sarabun',sans-serif",outline:'none'};
+    const lbl = (text,req)=>h('label',{style:{display:'block',fontSize:12,fontWeight:600,color:t.text,marginBottom:5}},text,req&&h('span',{style:{color:'#dc2626',marginLeft:2}},'*'));
+
+    let fields;
+    if (!isG2) {
+      if (item.no==='1.1') {
+        fields = h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}},
+          ...[
+            {id:'plan_pvch1',lbl:'แผนการรับ ปวช.1 (คน)',ph:'เช่น 200'},
+            {id:'actual_pvch1',lbl:'รับจริง ปวช.1 (คน)',ph:'เช่น 185'},
+            {id:'plan_pvs1',lbl:'แผนการรับ ปวส.1 (คน)',ph:'เช่น 120'},
+            {id:'actual_pvs1',lbl:'รับจริง ปวส.1 (คน)',ph:'เช่น 108'},
+            {id:'twi_pvch1',lbl:'ทวิภาคี ปวช.1 (คน)',ph:'เช่น 45'},
+            {id:'twi_pvs1',lbl:'ทวิภาคี ปวส.1 (คน)',ph:'เช่น 30'},
+          ].map((f,i)=>h('div',{key:i},lbl(f.lbl,true),h('input',{type:'number',placeholder:f.ph,value:val(f.id),onChange:e=>set(f.id,e.target.value),style:inp})))
+        );
+      } else if (item.no==='1.5') {
+        fields = h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16}},
+          ...[
+            {id:'total',lbl:'จำนวนผู้เข้าสอบ (คน)',ph:''},
+            {id:'pass',lbl:'ผ่านเกณฑ์คะแนนระดับประเทศ (คน)',ph:''},
+            {id:'pct',lbl:'ร้อยละผู้สอบผ่าน',ph:'เช่น 63.5'},
+          ].map((f,i)=>h('div',{key:i},lbl(f.lbl,true),h('input',{type:'number',placeholder:f.ph,value:val(f.id),onChange:e=>set(f.id,e.target.value),style:inp})))
+        );
+      } else {
+        fields = h('div',{style:{display:'grid',gap:14}},
+          h('div',{},lbl('ผลการดำเนินงาน / ข้อมูลเชิงปริมาณ',true),h('input',{type:'text',value:val('result'),onChange:e=>set('result',e.target.value),placeholder:'ระบุตัวเลขหรือข้อมูลหลัก',style:inp})),
+          h('div',{},lbl('ร้อยละ / ค่าเป้าหมาย'),h('input',{type:'number',value:val('pct'),onChange:e=>set('pct',e.target.value),placeholder:'0.00',style:inp})),
+          h('div',{},lbl('รายละเอียดและหมายเหตุ'),h('textarea',{value:val('detail'),onChange:e=>set('detail',e.target.value),placeholder:'อธิบายผลการดำเนินงาน',rows:3,style:{...inp,resize:'vertical'}})),
+          h('div',{},lbl('ปัญหาและอุปสรรค'),h('textarea',{value:val('problem'),onChange:e=>set('problem',e.target.value),placeholder:'ระบุปัญหา (ถ้ามี)',rows:2,style:{...inp,resize:'vertical'}}))
+        );
+      }
+    } else {
+      if (round===1) {
+        fields = h('div',{style:{display:'grid',gap:14}},
+          h('div',{},
+            lbl('สถานะการดำเนินงาน',true),
+            h('select',{value:val('status'),onChange:e=>set('status',e.target.value),style:{...inp,padding:'8px 10px'}},
+              h('option',{value:''},'— เลือกสถานะ —'),
+              h('option',{value:'plan'},'จัดเตรียมแผน/เตรียมการ'),
+              h('option',{value:'prog50'},'อยู่ระหว่างดำเนินการ (< 50%)'),
+              h('option',{value:'prog75'},'อยู่ระหว่างดำเนินการ (50–75%)'),
+              h('option',{value:'done'},'เสร็จสิ้นแล้ว')
+            )
+          ),
+          h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}},
+            h('div',{},lbl('งบประมาณจาก สอศ. (บาท)'),h('input',{type:'number',value:val('budget'),onChange:e=>set('budget',e.target.value),placeholder:'0',style:inp})),
+            h('div',{},lbl('ร้อยละการเบิกจ่าย'),h('input',{type:'number',value:val('disbursement'),onChange:e=>set('disbursement',e.target.value),placeholder:'0.00',style:inp}))
+          ),
+          h('div',{},lbl('ข้อจำกัดและอุปสรรค'),h('textarea',{value:val('obstacles'),onChange:e=>set('obstacles',e.target.value),placeholder:'ด้านนโยบาย งบประมาณ บุคลากร วัสดุอุปกรณ์ ฯลฯ',rows:3,style:{...inp,resize:'vertical'}}))
+        );
+      } else {
+        fields = h('div',{style:{display:'grid',gap:14}},
+          h('div',{},lbl('ผลผลิต (Outputs)',true),h('textarea',{value:val('outputs'),onChange:e=>set('outputs',e.target.value),placeholder:'จำนวนครู/ผู้เรียน/บุคลากรที่ได้รับการพัฒนา',rows:2,style:{...inp,resize:'vertical'}})),
+          h('div',{},
+            lbl('ระดับผลสำเร็จ (Outcomes)'),
+            h('select',{value:val('outcome'),onChange:e=>set('outcome',e.target.value),style:{...inp,padding:'8px 10px'}},
+              h('option',{value:''},'— เลือกระดับ —'),
+              h('option',{value:'5'},'มากที่สุด (5)'),h('option',{value:'4'},'มาก (4)'),
+              h('option',{value:'3'},'ปานกลาง (3)'),h('option',{value:'2'},'น้อย (2)'),
+              h('option',{value:'1'},'ต้องปรับปรุง (1)')
+            )
+          ),
+          h('div',{},lbl('ร้อยละการเบิกจ่าย ณ 15 ก.ย.'),h('input',{type:'number',value:val('budget_pct'),onChange:e=>set('budget_pct',e.target.value),placeholder:'0.00',style:inp})),
+          h('div',{},lbl('ปัญหาและอุปสรรคสะสม'),h('textarea',{value:val('problems'),onChange:e=>set('problems',e.target.value),placeholder:'สรุปปัญหาตลอดการดำเนินงาน',rows:3,style:{...inp,resize:'vertical'}}))
+        );
+      }
+    }
+
+    return h('div',{style:{padding:22,animation:'fadeUp .3s ease'}},
+      h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:14,fontSize:12,color:t.textMuted}},
+        h('span',{onClick:()=>this.go(isG2?'group2':'group1'),style:{cursor:'pointer',color:t.accent,fontWeight:600}},isG2?'กลุ่มที่ 2':'กลุ่มที่ 1'),
+        h('span',{},'›'),h('span',{style:{color:t.text}},item.title)
+      ),
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,overflow:'hidden'}},
+        h('div',{style:{padding:'16px 20px',borderBottom:`1px solid ${t.divider}`,display:'flex',justifyContent:'space-between',alignItems:'flex-start'}},
+          h('div',{},
+            h('div',{style:{fontSize:10,fontWeight:700,letterSpacing:1,color:t.accent,marginBottom:3,textTransform:'uppercase'}},`ประเด็น ${item.no}`),
+            h('h2',{style:{margin:0,fontSize:17,fontWeight:700,color:t.text}},item.title),
+            h('p',{style:{margin:'4px 0 0',fontSize:12,color:t.textMuted}},item.sub)
+          ),
+          h('div',{style:{display:'flex',gap:8,alignItems:'center',flexShrink:0}},
+            h('span',{style:{fontSize:12,color:t.textMuted}},'ผู้รับผิดชอบ:'),
+            h('span',{style:{fontSize:12,fontWeight:600,color:t.text}},item.assignee),
+            h('span',{style:sb.s},sb.l)
+          )
+        ),
+        h('div',{style:{padding:'0 20px',borderBottom:`1px solid ${t.divider}`,display:'flex'}},
+          ...[1,2].map(r=>h('button',{key:r,onClick:()=>this.setRound(r),style:{
+            background:'transparent',border:'none',
+            borderBottom:round===r?`3px solid ${t.accent}`:'3px solid transparent',
+            padding:'9px 16px',fontSize:13,fontWeight:round===r?700:400,
+            color:round===r?t.accent:t.textMuted,cursor:'pointer',marginBottom:-1
+          }},`รอบที่ ${r} (${r===1?'30 มิ.ย.':'30 ก.ย.'})`)
+          )
+        ),
+        h('div',{style:{padding:20}},
+          fields,
+          h('div',{style:{marginTop:16,padding:14,background:t.tableTh,borderRadius:8,border:`2px dashed ${t.divider}`,textAlign:'center'}},
+            h('div',{style:{fontSize:20,marginBottom:3}},'📎'),
+            h('div',{style:{fontSize:13,fontWeight:600,color:t.text,marginBottom:2}},'แนบไฟล์หลักฐาน'),
+            h('div',{style:{fontSize:11,color:t.textMuted}},'ลากวาง หรือคลิกเลือกไฟล์ PDF, Excel, Word, รูปภาพ')
+          ),
+          h('div',{style:{display:'flex',gap:10,marginTop:18,justifyContent:'flex-end'}},
+            h('button',{onClick:()=>this.go(isG2?'group2':'group1'),className:'evms-btn',style:{background:t.btnS,color:t.btnST,border:'none',borderRadius:8,padding:'8px 22px',fontSize:13,fontWeight:600,cursor:'pointer'}},'ยกเลิก'),
+            h('button',{onClick:()=>this.saveForm(item),className:'evms-btn',style:{background:t.btnP,color:t.btnPT,border:'none',borderRadius:8,padding:'8px 26px',fontSize:13,fontWeight:600,cursor:'pointer'}},'💾 บันทึกข้อมูล')
+          )
+        )
+      )
+    );
+  }
+
+  /* ── GROUP 2 ─────────────────────────────────────────────────────────────── */
+  rGroup2(h, t) {
+    const { round, g2filter } = this.state;
+    const items = g2filter==='all'?this.G2:this.G2.filter(i=>i.type===g2filter);
+    const done = this.G2.filter(i=>this.getStatus(i,round)==='done').length;
+    return h('div',{style:{padding:22,animation:'fadeUp .3s ease'}},
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:'13px 18px',marginBottom:14,display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}},
+        h('div',{},
+          h('h2',{style:{margin:0,fontSize:15,fontWeight:700,color:t.text}},'กลุ่มที่ 2 — กรอบประเด็นการติดตาม'),
+          h('p',{style:{margin:'3px 0 0',fontSize:12,color:t.textMuted}},'โครงการเชิงนโยบาย และเป้าหมายตัวชี้วัด ปีงบประมาณ 2569')
+        ),
+        h('div',{style:{display:'flex',gap:7,alignItems:'center'}},
+          ...['all','project','target'].map(f=>{
+            const lb={all:'ทั้งหมด',project:'โครงการ',target:'เป้าหมาย'};
+            const active = g2filter===f;
+            return h('button',{key:f,className:'evms-btn',onClick:()=>this.setState({g2filter:f}),style:{
+              background:active?t.accentBg:t.tableTh,
+              color:active?t.accent:t.textMuted,
+              border:`1px solid ${active?t.inputBorder:t.divider}`,
+              borderRadius:6,padding:'4px 12px',fontSize:12,fontWeight:600,cursor:'pointer'
+            }},lb[f]);
+          }),
+          h('span',{style:{fontSize:24,fontWeight:800,color:t.accent,marginLeft:6}},`${done}/${this.G2.length}`),
+          h('span',{style:{fontSize:11,color:t.textMuted}},`รอบ ${round}`)
+        )
+      ),
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,overflow:'hidden'}},
+        h('table',{style:{width:'100%',borderCollapse:'collapse'}},
+          h('thead',{},h('tr',{},
+            ...['ที่','ประเด็น / โครงการ','ประเภท','ผู้รับผิดชอบ','แผนก','สถานะ รอบ 1','สถานะ รอบ 2','จัดการ'].map((c,i)=>
+              h('th',{key:i,style:{padding:'10px 14px',textAlign:'left',fontSize:11,fontWeight:700,color:t.textMuted,background:t.tableTh,borderBottom:`2px solid ${t.divider}`,whiteSpace:'nowrap'}},c)
+            )
+          )),
+          h('tbody',{},
+            ...items.map((row,i)=>{
+              const s1=this.SB(this.getStatus(row,1)),s2=this.SB(this.getStatus(row,2));
+              const tb=row.type==='project'
+                ?{background:'#eff6ff',color:'#1d4ed8',border:'1px solid #bfdbfe',borderRadius:20,padding:'2px 9px',fontSize:11}
+                :{background:'#faf5ff',color:'#7e22ce',border:'1px solid #e9d5ff',borderRadius:20,padding:'2px 9px',fontSize:11};
+              return h('tr',{key:row.id,
+                onMouseEnter:e=>e.currentTarget.style.background=t.tableHover,
+                onMouseLeave:e=>e.currentTarget.style.background=i%2===0?t.tableEven:t.tableOdd,
+                style:{background:i%2===0?t.tableEven:t.tableOdd,cursor:'pointer'}},
+                h('td',{style:{padding:'9px 14px',fontSize:12,fontWeight:700,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},row.no),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`,minWidth:180}},
+                  h('div',{style:{fontSize:13,fontWeight:600,color:t.text}},row.title),
+                  h('div',{style:{fontSize:11,color:t.textMuted,marginTop:2}},row.sub)
+                ),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`}},h('span',{style:tb},row.type==='project'?'🔵 โครงการ':'🟣 เป้าหมาย')),
+                h('td',{style:{padding:'9px 14px',fontSize:12,color:row.assignee==='—'?t.textMuted:t.text,borderBottom:`1px solid ${t.divider}`,whiteSpace:'nowrap'}},row.assignee),
+                h('td',{style:{padding:'9px 14px',fontSize:11,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},row.dept),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`}},h('span',{style:s1.s},s1.l)),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`}},h('span',{style:s2.s},s2.l)),
+                h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`}},
+                  h('button',{className:'evms-btn',onClick:()=>this.openForm(row),style:{background:t.accentBg,color:t.accent,border:`1px solid ${t.inputBorder}`,borderRadius:6,padding:'5px 12px',fontSize:12,fontWeight:600,cursor:'pointer'}},'กรอกข้อมูล')
+                )
+              );
+            })
+          )
+        )
+      )
+    );
+  }
+
+  /* ── ASSIGNMENTS ─────────────────────────────────────────────────────────── */
+  rAssignments(h, t) {
+    return h('div',{style:{padding:22,animation:'fadeUp .3s ease'}},
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:'13px 18px',marginBottom:16,display:'flex',alignItems:'center',justifyContent:'space-between'}},
+        h('div',{},
+          h('h2',{style:{margin:0,fontSize:15,fontWeight:700,color:t.text}},'มอบหมายผู้รับผิดชอบข้อมูล'),
+          h('p',{style:{margin:'3px 0 0',fontSize:12,color:t.textMuted}},`ผู้ใช้งานทั้งหมด ${this.USERS.length} คน`)
+        ),
+        h('button',{className:'evms-btn',onClick:()=>this.showToast('ฟีเจอร์นี้จะพร้อมในเวอร์ชันถัดไป','warn'),style:{background:t.btnP,color:t.btnPT,border:'none',borderRadius:8,padding:'7px 16px',fontSize:12,fontWeight:600,cursor:'pointer'}},'+ มอบหมายงานใหม่')
+      ),
+      h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:12}},
+        ...this.USERS.map((u,i)=>h('div',{key:i,style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:16,boxShadow:'0 1px 3px rgba(0,0,0,.04)'}},
+          h('div',{style:{display:'flex',gap:10,marginBottom:10}},
+            h('div',{style:{width:38,height:38,borderRadius:'50%',background:t.accentBg,display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,flexShrink:0}},'👤'),
+            h('div',{},
+              h('div',{style:{fontSize:13,fontWeight:700,color:t.text}},u.name),
+              h('div',{style:{fontSize:11,color:t.textMuted,marginTop:1}},`${u.role} — ${u.dept}`),
+              h('div',{style:{fontSize:11,color:'#2563eb',marginTop:1}},u.email)
+            )
+          ),
+          h('div',{style:{background:t.tableTh,borderRadius:7,padding:'8px 11px',marginBottom:9}},
+            h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:4}},
+              h('span',{style:{fontSize:11,color:t.textMuted}},'ความก้าวหน้า'),
+              h('span',{style:{fontSize:11,fontWeight:700,color:t.text}},`${u.done}/${u.items}`)
+            ),
+            h('div',{style:{background:t.divider,borderRadius:99,height:5,overflow:'hidden'}},
+              h('div',{style:{height:'100%',width:u.items>0?`${Math.round(u.done/u.items*100)}%`:'0%',background:t.accent,borderRadius:99}})
+            )
+          ),
+          h('div',{style:{display:'flex',gap:7}},
+            h('button',{className:'evms-btn',style:{flex:1,background:t.tableTh,border:`1px solid ${t.cardBorder}`,borderRadius:6,padding:'5px',fontSize:11,color:t.text,cursor:'pointer'}},'📋 รายการ'),
+            h('button',{className:'evms-btn',style:{flex:1,background:t.accentBg,border:`1px solid ${t.inputBorder}`,borderRadius:6,padding:'5px',fontSize:11,color:t.accent,cursor:'pointer'}},'✏️ แก้ไข')
+          )
+        ))
+      )
+    );
+  }
+
+  /* ── REPORT ──────────────────────────────────────────────────────────────── */
+  rReport(h, t) {
+    const { round, year } = this.state;
+    const all=[...this.G1,...this.G2];
+    const done=all.filter(i=>this.getStatus(i,round)==='done').length;
+    const pending=all.filter(i=>this.getStatus(i,round)==='pending').length;
+    const overdue=all.filter(i=>this.getStatus(i,round)==='overdue').length;
+    return h('div',{style:{padding:22,animation:'fadeUp .3s ease'}},
+      h('div',{style:{display:'grid',gridTemplateColumns:'240px 1fr',gap:14}},
+        h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:18}},
+          h('h3',{style:{margin:'0 0 14px',fontSize:13,fontWeight:700,color:t.text}},'⚙️ ตั้งค่ารายงาน'),
+          h('div',{style:{marginBottom:13}},
+            h('label',{style:{display:'block',fontSize:11,fontWeight:600,color:t.text,marginBottom:5}},'ปีงบประมาณ'),
+            h('select',{value:year,onChange:e=>this.setState({year:e.target.value}),style:{width:'100%',background:t.input,border:`1px solid ${t.inputBorder}`,borderRadius:6,padding:'7px 9px',fontSize:12,color:t.text,outline:'none'}},
+              h('option',{value:'2568'},'ปีงบประมาณ 2568'),
+              h('option',{value:'2569'},'ปีงบประมาณ 2569')
+            )
+          ),
+          h('div',{style:{marginBottom:14}},
+            h('label',{style:{display:'block',fontSize:11,fontWeight:600,color:t.text,marginBottom:6}},'รอบการรายงาน'),
+            ...[1,2].map(r=>h('label',{key:r,style:{display:'flex',alignItems:'center',gap:8,padding:'6px 7px',borderRadius:6,background:round===r?t.accentBg:'transparent',marginBottom:3,cursor:'pointer'}},
+              h('input',{type:'radio',name:'rr',checked:round===r,onChange:()=>this.setRound(r)}),
+              h('div',{},
+                h('div',{style:{fontSize:12,fontWeight:600,color:t.text}},`รอบที่ ${r}`),
+                h('div',{style:{fontSize:10,color:t.textMuted}},r===1?'ครบกำหนด 30 มิ.ย.':'ครบกำหนด 30 ก.ย.')
+              )
+            ))
+          ),
+          h('button',{className:'evms-btn',onClick:()=>this.showToast('เตรียมออกรายงาน PDF เรียบร้อยแล้ว'),style:{width:'100%',background:t.btnP,color:t.btnPT,border:'none',borderRadius:7,padding:'9px',fontSize:13,fontWeight:700,cursor:'pointer',marginBottom:7}},'📄 ออกรายงาน PDF'),
+          h('button',{className:'evms-btn',onClick:()=>this.showToast('ส่งออกไฟล์ Excel เรียบร้อยแล้ว'),style:{width:'100%',background:t.btnS,color:t.btnST,border:`1px solid ${t.cardBorder}`,borderRadius:7,padding:'8px',fontSize:13,fontWeight:600,cursor:'pointer'}},'📊 ส่งออก Excel')
+        ),
+        h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:18}},
+          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}},
+            h('h3',{style:{margin:0,fontSize:14,fontWeight:700,color:t.text}},`รายงานสรุป รอบที่ ${round} ปีงบประมาณ ${year}`),
+            h('div',{style:{fontSize:11,color:t.textMuted}},`พิมพ์วันที่ 26 มิ.ย. ${year}`)
+          ),
+          h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:10,marginBottom:16}},
+            ...[{lbl:'ทั้งหมด',n:all.length,c:'#2563eb'},{lbl:'กรอกครบ',n:done,c:'#16a34a'},{lbl:'รอดำเนินการ',n:pending,c:'#d97706'},{lbl:'เกินกำหนด',n:overdue,c:'#dc2626'}].map((s,i)=>
+              h('div',{key:i,style:{background:t.tableTh,borderRadius:8,padding:'10px',textAlign:'center'}},
+                h('div',{style:{fontSize:24,fontWeight:800,color:s.c}},s.n),
+                h('div',{style:{fontSize:11,color:t.textMuted,marginTop:2}},s.lbl)
+              )
+            )
+          ),
+          h('table',{style:{width:'100%',borderCollapse:'collapse'}},
+            h('thead',{},h('tr',{},
+              ...['ที่','ประเด็น','ผู้รับผิดชอบ','สถานะ','วันที่บันทึก'].map((c,i)=>
+                h('th',{key:i,style:{padding:'9px 12px',textAlign:'left',fontSize:11,fontWeight:700,color:t.textMuted,background:t.tableTh,borderBottom:`2px solid ${t.divider}`}},c)
+              )
+            )),
+            h('tbody',{},
+              ...[...this.G1,...this.G2].map((row,i)=>{
+                const s=this.SB(this.getStatus(row,round));
+                return h('tr',{key:i,style:{background:i%2===0?t.tableEven:t.tableOdd}},
+                  h('td',{style:{padding:'8px 12px',fontSize:12,fontWeight:600,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},row.no),
+                  h('td',{style:{padding:'8px 12px',fontSize:12,color:t.text,borderBottom:`1px solid ${t.divider}`}},row.title),
+                  h('td',{style:{padding:'8px 12px',fontSize:11,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},row.assignee==='—'?'—':row.assignee),
+                  h('td',{style:{padding:'8px 12px',borderBottom:`1px solid ${t.divider}`}},h('span',{style:s.s},s.l)),
+                  h('td',{style:{padding:'8px 12px',fontSize:11,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},'—')
+                );
+              })
+            )
+          )
+        )
+      )
+    );
+  }
+
+  /* ── USERS ───────────────────────────────────────────────────────────────── */
+  rUsers(h, t) {
+    return h('div',{style:{padding:22,animation:'fadeUp .3s ease'}},
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:'13px 18px',marginBottom:14,display:'flex',alignItems:'center',justifyContent:'space-between'}},
+        h('div',{},
+          h('h2',{style:{margin:0,fontSize:15,fontWeight:700,color:t.text}},'จัดการผู้ใช้งาน'),
+          h('p',{style:{margin:'3px 0 0',fontSize:12,color:t.textMuted}},`ผู้ใช้งานทั้งหมด ${this.USERS.length} คน`)
+        ),
+        h('button',{className:'evms-btn',onClick:()=>this.showToast('เพิ่มผู้ใช้งานใหม่'),style:{background:t.btnP,color:t.btnPT,border:'none',borderRadius:8,padding:'7px 16px',fontSize:12,fontWeight:600,cursor:'pointer'}},'+ เพิ่มผู้ใช้งาน')
+      ),
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,overflow:'hidden'}},
+        h('table',{style:{width:'100%',borderCollapse:'collapse'}},
+          h('thead',{},h('tr',{},
+            ...['ชื่อ-สกุล','บทบาท','แผนก','อีเมล','รายการ','ความก้าวหน้า','สถานะ','จัดการ'].map((c,i)=>
+              h('th',{key:i,style:{padding:'10px 14px',textAlign:'left',fontSize:11,fontWeight:700,color:t.textMuted,background:t.tableTh,borderBottom:`2px solid ${t.divider}`,whiteSpace:'nowrap'}},c)
+            )
+          )),
+          h('tbody',{},
+            ...this.USERS.map((u,i)=>h('tr',{key:i,
+              onMouseEnter:e=>e.currentTarget.style.background=t.tableHover,
+              onMouseLeave:e=>e.currentTarget.style.background=i%2===0?t.tableEven:t.tableOdd,
+              style:{background:i%2===0?t.tableEven:t.tableOdd}},
+              h('td',{style:{padding:'10px 14px',borderBottom:`1px solid ${t.divider}`}},
+                h('div',{style:{display:'flex',alignItems:'center',gap:8}},
+                  h('div',{style:{width:30,height:30,borderRadius:'50%',background:t.accentBg,display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,flexShrink:0}},'👤'),
+                  h('span',{style:{fontSize:13,fontWeight:600,color:t.text}},u.name)
+                )
+              ),
+              h('td',{style:{padding:'10px 14px',fontSize:12,color:t.text,borderBottom:`1px solid ${t.divider}`}},u.role),
+              h('td',{style:{padding:'10px 14px',fontSize:11,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},u.dept),
+              h('td',{style:{padding:'10px 14px',fontSize:11,color:'#2563eb',borderBottom:`1px solid ${t.divider}`}},u.email),
+              h('td',{style:{padding:'10px 14px',fontSize:12,textAlign:'center',color:t.text,borderBottom:`1px solid ${t.divider}`}},u.items),
+              h('td',{style:{padding:'10px 14px',borderBottom:`1px solid ${t.divider}`,minWidth:90}},
+                h('div',{style:{display:'flex',alignItems:'center',gap:5}},
+                  h('div',{style:{flex:1,background:t.tableTh,borderRadius:99,height:5,overflow:'hidden'}},
+                    h('div',{style:{height:'100%',width:u.items>0?`${Math.round(u.done/u.items*100)}%`:'0%',background:'#16a34a',borderRadius:99}})
+                  ),
+                  h('span',{style:{fontSize:10,color:t.textMuted,flexShrink:0}},`${u.items>0?Math.round(u.done/u.items*100):0}%`)
+                )
+              ),
+              h('td',{style:{padding:'10px 14px',borderBottom:`1px solid ${t.divider}`}},
+                h('span',{style:{background:'#f0fdf4',color:'#15803d',border:'1px solid #86efac',borderRadius:20,padding:'2px 9px',fontSize:11}},'● ใช้งาน')
+              ),
+              h('td',{style:{padding:'10px 14px',borderBottom:`1px solid ${t.divider}`}},
+                h('div',{style:{display:'flex',gap:5}},
+                  h('button',{className:'evms-btn',onClick:()=>this.showToast(`แก้ไขข้อมูล ${u.name}`),style:{background:'#eff6ff',color:'#2563eb',border:'none',borderRadius:5,padding:'4px 9px',fontSize:11,cursor:'pointer'}},'✏️'),
+                  h('button',{className:'evms-btn',onClick:()=>this.showToast('รีเซ็ตรหัสผ่านแล้ว'),style:{background:t.tableTh,color:t.textMuted,border:'none',borderRadius:5,padding:'4px 9px',fontSize:11,cursor:'pointer'}},'🔑')
+                )
+              )
+            ))
+          )
+        )
+      )
+    );
+  }
+
+  /* ── AUDIT ───────────────────────────────────────────────────────────────── */
+  rAudit(h, t) {
+    return h('div',{style:{padding:22,animation:'fadeUp .3s ease'}},
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,padding:'13px 18px',marginBottom:14}},
+        h('h2',{style:{margin:0,fontSize:15,fontWeight:700,color:t.text}},'ประวัติการแก้ไข (Audit Log)'),
+        h('p',{style:{margin:'3px 0 0',fontSize:12,color:t.textMuted}},'บันทึกกิจกรรมทั้งหมดในระบบ VEMS')
+      ),
+      h('div',{style:{background:t.card,border:`1px solid ${t.cardBorder}`,borderRadius:12,overflow:'hidden'}},
+        h('table',{style:{width:'100%',borderCollapse:'collapse'}},
+          h('thead',{},h('tr',{},
+            ...['วันที่','เวลา','ผู้ดำเนินการ','การกระทำ','รายการ','รอบ'].map((c,i)=>
+              h('th',{key:i,style:{padding:'10px 14px',textAlign:'left',fontSize:11,fontWeight:700,color:t.textMuted,background:t.tableTh,borderBottom:`2px solid ${t.divider}`}},c)
+            )
+          )),
+          h('tbody',{},
+            ...this.ACTIVITY.map((row,i)=>h('tr',{key:i,
+              onMouseEnter:e=>e.currentTarget.style.background=t.tableHover,
+              onMouseLeave:e=>e.currentTarget.style.background=i%2===0?t.tableEven:t.tableOdd,
+              style:{background:i%2===0?t.tableEven:t.tableOdd}},
+              h('td',{style:{padding:'9px 14px',fontSize:12,color:t.text,borderBottom:`1px solid ${t.divider}`}},row.date),
+              h('td',{style:{padding:'9px 14px',fontSize:12,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},row.ts+' น.'),
+              h('td',{style:{padding:'9px 14px',fontSize:12,fontWeight:600,color:t.text,borderBottom:`1px solid ${t.divider}`}},row.user),
+              h('td',{style:{padding:'9px 14px',borderBottom:`1px solid ${t.divider}`}},h('span',{style:this.AB(row.type)},row.action)),
+              h('td',{style:{padding:'9px 14px',fontSize:12,color:t.text,borderBottom:`1px solid ${t.divider}`}},row.item),
+              h('td',{style:{padding:'9px 14px',fontSize:12,color:t.textMuted,borderBottom:`1px solid ${t.divider}`}},row.round)
+            ))
+          )
+        )
+      )
+    );
+  }
+
+  /* ── renderVals ──────────────────────────────────────────────────────────── */
+  renderVals() {
+    const dark = this.isDark();
+    const { page, round, year, formItem, toast } = this.state;
+    const h = React.createElement;
+    const t = this.T(dark);
+
+    let content;
+    switch(page) {
+      case 'dashboard':   content=this.rDashboard(h,t); break;
+      case 'group1':      content=this.rGroup1(h,t); break;
+      case 'form':        content=this.rForm(h,t,formItem); break;
+      case 'group2':      content=this.rGroup2(h,t); break;
+      case 'assignments': content=this.rAssignments(h,t); break;
+      case 'report':      content=this.rReport(h,t); break;
+      case 'users':       content=this.rUsers(h,t); break;
+      case 'audit':       content=this.rAudit(h,t); break;
+      default:            content=this.rDashboard(h,t);
+    }
+
+    return {
+      bg: t.bg, sidebarBg: t.sidebarBg, sidebarBorder: t.sidebarBorder,
+      headerBg: t.headerBg, headerBorder: t.headerBorder,
+      sidebar: this.rSidebar(h,t),
+      header: this.rHeader(h,t),
+      content,
+      hasToast: !!toast,
+      toastEl: toast ? h('div',{style:{
+        position:'fixed',bottom:24,right:24,zIndex:9999,
+        background:toast.type==='ok'?'#991b1b':'#d97706',
+        color:'#fff',padding:'13px 18px',borderRadius:10,
+        boxShadow:'0 8px 24px rgba(0,0,0,.2)',fontSize:14,
+        fontFamily:"'Sarabun',sans-serif",
+        display:'flex',alignItems:'center',gap:8,
+        animation:'fadeUp .3s ease',maxWidth:360,
+      }},h('span',{style:{fontSize:16}},toast.type==='ok'?'✅':'⚠️'),toast.msg) : null,
+    };
+  }
+}
+</script>
+</body>
+</html>

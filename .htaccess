@@ -1,0 +1,12 @@
+Options -Indexes
+php_flag display_errors Off
+
+# Serve static assets directly
+RewriteEngine On
+RewriteRule ^(assets|uploads)/(.*)$ $1/$2 [L]
+
+# app.php requires auth — served as-is
+RewriteRule ^app\.php$ app.php [L]
+
+# Default: index.php (login)
+RewriteRule ^$ index.php [L]
