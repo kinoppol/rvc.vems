@@ -17,14 +17,15 @@ async function api(path, opts = {}) {
 // ── Theme (แดงเลือดหมู) ───────────────────────────────────────
 function getTheme(dark) {
   return dark ? {
-    bg:'#120808', sidebarBg:'#0f0404', sidebarBorder:'#2d0808',
-    sidebarText:'#fca5a5', sidebarMuted:'#6b3535', sidebarActive:'#fca5a5', sidebarActiveBg:'rgba(252,165,165,.12)',
-    card:'#1e0a0a', cardBorder:'#3d1515', headerBg:'#1e0a0a', headerBorder:'#3d1515',
-    text:'#f1f5f9', textSub:'#fecaca', textMuted:'#94a3b8', divider:'#2d0e0e',
-    input:'#120808', inputBorder:'#3d1515', tableTh:'#0d0404',
-    tableEven:'#1e0a0a', tableOdd:'#180808', tableHover:'#2d1010',
-    btnP:'#dc2626', btnPT:'#fff', btnS:'#3d1515', btnST:'#94a3b8',
-    accent:'#f87171', accentBg:'rgba(248,113,113,.08)',
+    // พื้นหลัง neutral gray — ไม่แดงเข้ม เพื่อสบายตา
+    bg:'#18181b', sidebarBg:'#4c1010', sidebarBorder:'#6b2020',
+    sidebarText:'#fca5a5', sidebarMuted:'#9b7575', sidebarActive:'#ffffff', sidebarActiveBg:'rgba(255,255,255,.12)',
+    card:'#27272a', cardBorder:'#3f3f46', headerBg:'#1f1f23', headerBorder:'#3f3f46',
+    text:'#f4f4f5', textSub:'#fecaca', textMuted:'#a1a1aa', divider:'#3f3f46',
+    input:'#18181b', inputBorder:'#52525b', tableTh:'#1f1f23',
+    tableEven:'#27272a', tableOdd:'#242428', tableHover:'#3f3f46',
+    btnP:'#dc2626', btnPT:'#fff', btnS:'#3f3f46', btnST:'#a1a1aa',
+    accent:'#f87171', accentBg:'rgba(248,113,113,.12)',
   } : {
     bg:'#fff5f5', sidebarBg:'#5a1212', sidebarBorder:'#7b1d1d',
     sidebarText:'#fca5a5', sidebarMuted:'#a86060', sidebarActive:'#ffffff', sidebarActiveBg:'rgba(255,255,255,.13)',
